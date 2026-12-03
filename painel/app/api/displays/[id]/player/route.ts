@@ -8,7 +8,10 @@ export async function GET(_request: Request, context: RouteContext<"/api/display
   const display = await getDisplay(id);
   if (!display) return Response.json({ error: "Tela não encontrada." }, { status: 404 });
   return Response.json({
-    playerBinding: display.playerBinding,
+    // Token fica só com o Player: /api/displays/[id]/player é aberto na LAN.
+    playerBinding: display.playerBinding
+      ? { playerId: display.playerBinding.playerId, linkedAt: display.playerBinding.linkedAt }
+      : null,
     playerStatus: display.playerStatus,
     publicationRevision: display.publication?.revision ?? null,
     controlSequence: display.playbackControl.sequence,

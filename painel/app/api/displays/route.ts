@@ -8,6 +8,10 @@ export async function GET() {
   const displays = await listDisplays();
   return Response.json({ displays: displays.map((display) => ({
     ...display,
+    // O binding token autentica o Player; o painel só precisa do vínculo visível.
+    playerBinding: display.playerBinding
+      ? { playerId: display.playerBinding.playerId, linkedAt: display.playerBinding.linkedAt }
+      : null,
     eventChannelConnected:
       isPlayerEventChannelConnected(display.id) ||
       (!!display.playerStatus && Date.now() - Date.parse(display.playerStatus.lastSeenAt) <= 90_000),
