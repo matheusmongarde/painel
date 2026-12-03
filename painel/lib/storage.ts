@@ -10,6 +10,7 @@ import { createHash, randomBytes } from "node:crypto";
 import path from "node:path";
 import sharp from "sharp";
 import { normalizeContractIdentity } from "./visual-contract.ts";
+import { generatePairingCode } from "./pairing-code.ts";
 import { touchPlayerCommunication } from "./player-event-channel.ts";
 import {
   defaultImageDurationSeconds,
@@ -1084,9 +1085,9 @@ export async function createPairing(
       await writeState(state);
       return existing;
     }
-    let code = String(Math.floor(100000 + Math.random() * 900000));
-    while (state.pairings.some((p) => p.code === code))
-      code = String(Math.floor(100000 + Math.random() * 900000));
+    const code = generatePairingCode((candidate) =>
+      state.pairings.some((pairing) => pairing.code === candidate),
+    );
     const createdAt = now();
     const pairing: Pairing = {
       token: randomBytes(24).toString("hex"),
