@@ -9,9 +9,11 @@
     "storage:init": "node scripts/init-storage.mjs",
     "lint": "eslint",
     "test:functional": "node scripts/functional-test-runner.mjs",
+    "test": "npm run test:action-id && npm run test:events && npm run test:preview && npm run test:upload",
     "test:action-id": "node --no-warnings --experimental-strip-types --test scripts/action-id.test.mjs",
     "test:events": "node --no-warnings --experimental-strip-types --test scripts/durable-file.test.mjs scripts/player-event-channel.test.mjs scripts/queue-revision.test.mjs",
-    "test:preview": "node --no-warnings --experimental-strip-types --test scripts/preview-controller.test.mjs scripts/visual-contract.test.mjs scripts/editor-ux.test.mjs"
+    "test:preview": "node --no-warnings --experimental-strip-types --test scripts/preview-controller.test.mjs scripts/visual-contract.test.mjs scripts/editor-ux.test.mjs",
+    "test:upload": "node --no-warnings --experimental-strip-types --test scripts/upload-guard.test.mjs"
   },
   "engines": {
     "node": ">=20.9.0",

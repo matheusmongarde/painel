@@ -1,19 +1,24 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const cache = readFileSync(new URL("../src/cache.ts", import.meta.url), "utf8");
 const events = readFileSync(new URL("../src/event-connection.ts", import.meta.url), "utf8");
 const diagnostics = readFileSync(new URL("../src/diagnostics.ts", import.meta.url), "utf8");
-const native = readFileSync(new URL("../android/app/src/main/java/com/korely/paineldigitalplayer/PlayerSystemModule.kt", import.meta.url), "utf8");
+// player/android/ é saída de `npx expo prebuild` e está no .gitignore: sem ele,
+// as asserções nativas são puladas em vez de falhar em um clone limpo.
+const nativeUrl = new URL("../android/app/src/main/java/com/korely/paineldigitalplayer/PlayerSystemModule.kt", import.meta.url);
+const native = existsSync(nativeUrl) ? readFileSync(nativeUrl, "utf8") : null;
+const prebuildHint = "player/android/ ausente (prebuild não versionado); asserções nativas puladas.";
 
-test("SHA-256 de Android roda fora da thread JS e mantém fallback cooperativo", () => {
-  assert.match(native, /hashExecutor\.execute/);
-  assert.match(native, /MessageDigest\.getInstance\("SHA-256"\)/);
+test("SHA-256 de Android roda fora da thread JS e mantém fallback cooperativo", (t) => {
   assert.match(cache, /nativeHasher\?\.sha256File/);
   assert.match(cache, /await nextJsTurn\(\)/);
   assert.doesNotMatch(cache, /readAsString|ArrayBuffer|base64/i);
+  if (!native) return t.skip(prebuildHint);
+  assert.match(native, /hashExecutor\.execute/);
+  assert.match(native, /MessageDigest\.getInstance\("SHA-256"\)/);
 });
 
 test("QUEUE_CALL altera somente estado operacional, sem sync, publicação ou playlist", () => {

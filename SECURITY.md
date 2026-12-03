@@ -31,4 +31,8 @@ Ao personalizar o sistema, revise especialmente autenticação, uploads, exposi�
 
 ## Dependências conhecidas
 
-Na data de preparação deste pacote, `npm audit --omit=dev` reportou zero vulnerabilidades no Painel. No Player, o npm reportou 16 avisos transitivos do toolchain Expo/Metro (7 moderados e 9 altos, nenhum crítico); a correção oferecida exige migração principal do Expo. Esses pacotes são usados principalmente na preparação/bundle do aplicativo, mas continuam sendo dependências instaladas. Não execute `npm audit fix --force` sem testar: ele pode trocar a versão principal e quebrar o projeto nativo. Planeje a migração do Expo como manutenção técnica e faça builds somente com projetos/arquivos confiáveis.
+Verificado em 2026-12-03 com `npm audit`.
+
+No Painel, o runtime exige `next` 16.5.0 ou superior. Com essa versão, `npm audit --omit=dev` não reporta vulnerabilidades de runtime. Versões anteriores permanecem afetadas: `next` 16.3.2, por exemplo, reporta 1 crítica (CVE-2026-75604, RCE) e 2 altas (`sharp` e `source-map-js`), todas corrigidas ao subir para `next` 16.5.0 e `sharp` 0.35.6. Rode `npm audit --omit=dev` antes de publicar e não fixe versões anteriores a 16.5.0.
+
+No Player, o `npm audit` reporta 23 avisos transitivos (10 moderados, 11 altos e 2 críticos em `cross-spawn` e `shell-quote`). A cadeia é a do Expo/Metro usada para preparar e empacotar o aplicativo; `npm audit fix` resolve parte deles, mas os avisos ligados ao `expo` exigem migração de versão principal. Esses pacotes continuam instalados mesmo sendo de build. Não execute `npm audit fix --force` sem testar: ele pode trocar a versão principal e quebrar o projeto nativo. Planeje a migração do Expo como manutenção técnica e faça builds somente com projetos/arquivos confiáveis.

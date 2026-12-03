@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { canReuseValidatedMedia } from "../src/cache-reuse.ts";
 import { CoalescingRunner } from "../src/coalescing-runner.ts";
@@ -187,15 +187,19 @@ test("orientação é idempotente e não reconfigura conexão, ACK ou protocolo"
   assert.doesNotMatch(orientation, /eventConnection|bindingToken|disconnect|ACK|actionId/);
 });
 
-test("orientação percorre draft, manifesto, JS e módulo Android realmente versionado", () => {
+test("orientação percorre draft, manifesto, JS e módulo Android realmente versionado", (t) => {
   const panel = readFileSync(new URL("../../painel/app/displays/[id]/page.tsx", import.meta.url), "utf8");
   const manifest = readFileSync(new URL("../../painel/app/api/player/v1/displays/[id]/manifest/route.ts", import.meta.url), "utf8");
   const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
-  const native = readFileSync(new URL("../android/app/src/main/java/com/korely/paineldigitalplayer/PlayerSystemModule.kt", import.meta.url), "utf8");
   assert.match(panel, /draft:\s*draftPayload\(\)/);
   assert.match(panel, /metadata:\s*\{ name, purpose \}/);
   assert.match(manifest, /orientation:\s*publication\.orientation/);
   assert.match(app, /applyOrientation\(active\.orientation\)/);
+  // player/android/ é saída de `npx expo prebuild` e está no .gitignore: sem ele,
+  // as asserções nativas são puladas em vez de falhar em um clone limpo.
+  const nativeUrl = new URL("../android/app/src/main/java/com/korely/paineldigitalplayer/PlayerSystemModule.kt", import.meta.url);
+  if (!existsSync(nativeUrl)) return t.skip("player/android/ ausente (prebuild não versionado); asserções nativas puladas.");
+  const native = readFileSync(nativeUrl, "utf8");
   assert.match(native, /fun setPlayerOrientation/);
   assert.match(native, /activity\.requestedOrientation = requested/);
   assert.match(native, /ORIENTATION_APPLIED/);

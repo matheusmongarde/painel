@@ -1,10 +1,13 @@
 import { deleteDisplayMedia, saveDisplayMedia } from "@/lib/storage";
+import { multipartOverheadBytes, rejectOversizedBody } from "@/lib/upload-guard";
 
 export const runtime = "nodejs";
 const acceptedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const maximumSize = 10 * 1024 * 1024;
 
 export async function POST(request: Request, context: RouteContext<"/api/displays/[id]/media">) {
+  const rejected = rejectOversizedBody(request, maximumSize + multipartOverheadBytes);
+  if (rejected) return rejected;
   const { id } = await context.params;
   const image = (await request.formData()).get("image");
   if (!(image instanceof File) || image.size === 0) return Response.json({ error: "Selecione uma imagem." }, { status: 400 });

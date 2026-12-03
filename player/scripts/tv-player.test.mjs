@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { controlVisualState, traverse } from "../src/focus-policy.ts";
 import {
@@ -7,6 +7,10 @@ import {
   formatBytes,
   linkedHomeActions,
 } from "../src/tv-policy.ts";
+
+// player/android/ é saída de `npx expo prebuild` e está no .gitignore: sem ele,
+// as asserções nativas são puladas em vez de falhar em um clone limpo.
+const prebuildHint = "player/android/ ausente (prebuild não versionado); asserções nativas puladas.";
 
 test("estado visual prioriza disabled, pressed e focused", () => {
   assert.equal(controlVisualState({ focused: true, pressed: false, disabled: false }), "focused");
@@ -35,11 +39,14 @@ test("Back preserva vínculo e retorna à origem esperada", () => {
   assert.equal(backDestination("welcome", true), null);
 });
 
-test("fallback nativo consome Back sem encerrar a Activity", () => {
-  const activity = readFileSync(
-    new URL("../android/app/src/main/java/com/korely/paineldigitalplayer/MainActivity.kt", import.meta.url),
-    "utf8",
+test("fallback nativo consome Back sem encerrar a Activity", (t) => {
+  const activityUrl = new URL(
+    "../android/app/src/main/java/com/korely/paineldigitalplayer/MainActivity.kt",
+    import.meta.url,
   );
+  const manifestUrl = new URL("../android/app/src/main/AndroidManifest.xml", import.meta.url);
+  if (!existsSync(activityUrl) || !existsSync(manifestUrl)) return t.skip(prebuildHint);
+  const activity = readFileSync(activityUrl, "utf8");
   const fallback = activity.match(/override fun invokeDefaultOnBackPressed\(\) \{([\s\S]*?)\n  \}/)?.[1] ?? "";
   assert.match(fallback, /handlePlayerHardwareBack\("ON_BACK_PRESSED_DISPATCHER"\)/);
   assert.doesNotMatch(fallback, /finish|moveTaskToBack|onBackPressed|Toast/);
@@ -50,10 +57,7 @@ test("fallback nativo consome Back sem encerrar a Activity", () => {
   assert.match(activity, /PlayerSystemModule\.emitHardwareBack\(\)/);
   assert.doesNotMatch(activity, /OnBackInvokedCallback|OnBackInvokedDispatcher/);
   assert.doesNotMatch(activity, /requestedOrientation|ActivityInfo|Configuration\.UI_MODE_TYPE_TELEVISION/);
-  const manifest = readFileSync(
-    new URL("../android/app/src/main/AndroidManifest.xml", import.meta.url),
-    "utf8",
-  );
+  const manifest = readFileSync(manifestUrl, "utf8");
   assert.match(manifest, /android:enableOnBackInvokedCallback="false"/);
   assert.match(manifest, /android:allowBackup="false"/);
 });
